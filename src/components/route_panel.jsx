@@ -1,8 +1,9 @@
 import React from "react";
-import { lineLength, newId, showDistance } from "../helpers";
+import { lineLength, newId, showDate, showDistance } from "../helpers";
 
 export default function RoutePanel(props) {
-  const { routes, selected, onSelect, draft, onDraft, onSave, onDelete, miles } = props;
+  const { routes, selected, onSelect, draft, onDraft, onSave, onDelete, shownRun, miles } =
+    props;
 
   if (draft) {
     const save = (event) => {
@@ -58,7 +59,7 @@ export default function RoutePanel(props) {
           <li key={route.id}>
             <button
               className="route"
-              aria-pressed={route.id === selected.id}
+              aria-pressed={!shownRun && route.id === selected.id}
               onClick={() => onSelect(route.id)}
             >
               <span>{route.name}</span>
@@ -67,10 +68,17 @@ export default function RoutePanel(props) {
           </li>
         ))}
       </ul>
-      {selected.note && <p>{selected.note}</p>}
+      {shownRun ? (
+        <p>
+          On the map: {shownRun.name}, {showDate(shownRun.date)},{" "}
+          {showDistance(shownRun.km, miles)}
+        </p>
+      ) : (
+        selected.note && <p>{selected.note}</p>
+      )}
       <div className="actions">
         <button onClick={() => onDraft([])}>Draw your own route</button>
-        {selected.own && (
+        {selected.own && !shownRun && (
           <button
             className="quiet"
             onClick={() =>

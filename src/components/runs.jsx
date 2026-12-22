@@ -7,8 +7,11 @@ import {
   today,
   useStored,
 } from "../helpers";
+import WatchImport from "./watch_import";
 
-export default function Runs({ routes, selectedId, miles }) {
+const newestFirst = (runs) => runs.sort((a, b) => b.date.localeCompare(a.date));
+
+export default function Runs({ routes, selectedId, shownRun, onShow, miles }) {
   const [runs, setRuns] = useStored("sprint-runs", []);
   // The run being changed, or null when adding a new one
   const [editing, setEditing] = useState(null);
@@ -24,6 +27,11 @@ export default function Runs({ routes, selectedId, miles }) {
       km: editing.km,
     };
     const run = {
+      // The GPS line and start time of a run from a watch, unless it was
+      // changed to another route
+      ...(editing?.points && route.id === editing.routeId
+        ? { points: editing.points, start: editing.start }
+        : {}),
       id: editing?.id || newId(),
       routeId: route.id,
       name: route.name,
@@ -32,13 +40,28 @@ export default function Runs({ routes, selectedId, miles }) {
       minutes: Number(data.get("minutes")),
       note: data.get("note").trim(),
     };
-    setRuns(
-      [run, ...runs.filter(({ id }) => id !== run.id)].sort((a, b) =>
-        b.date.localeCompare(a.date)
-      )
-    );
+    setRuns(newestFirst([run, ...runs.filter(({ id }) => id !== run.id)]));
+    if (shownRun?.id === run.id) onShow(null);
     setEditing(null);
     form.reset();
+  };
+
+  // Returns false if they don't fit on this device
+  const addFromWatch = (found) => {
+    const added = found.map((run) => {
+      const id = newId();
+      return { ...run, id, routeId: `watch-${id}`, note: "" };
+    });
+    const next = newestFirst([...added, ...runs]);
+    try {
+      localStorage.setItem("sprint-runs", JSON.stringify(next));
+    } catch (error) {
+      console.error(error);
+      return false;
+    }
+    setRuns(next);
+    onShow(added[0]);
+    return true;
   };
 
   const total = runs.reduce((sum, run) => sum + run.km, 0);
@@ -87,6 +110,11 @@ export default function Runs({ routes, selectedId, miles }) {
           )}
         </div>
       </form>
+      <WatchImport
+        have={runs.map(({ start }) => start)}
+        onAdd={addFromWatch}
+        miles={miles}
+      />
       {runs.length > 0 && (
         <>
           <p className="total">
@@ -98,11 +126,23 @@ export default function Runs({ routes, selectedId, miles }) {
               <li key={run.id}>
                 <h3>{run.name}</h3>
                 <p>
-                  {showDate(run.date)}, {run.minutes} min,{" "}
+                  {showDate(run.date)}, {showDistance(run.km, miles)}, {run.minutes} min,{" "}
                   {showPace(run.minutes, run.km, miles)}
                 </p>
                 {run.note && <p>{run.note}</p>}
                 <div className="actions">
+                  {run.points && (
+                    <button
+                      className="quiet"
+                      aria-pressed={shownRun?.id === run.id}
+                      onClick={() => {
+                        onShow(run);
+                        document.querySelector(".map")?.scrollIntoView();
+                      }}
+                    >
+                      Show on map
+                    </button>
+                  )}
                   <button className="quiet" onClick={() => setEditing(run)}>
                     Edit
                   </button>
@@ -112,6 +152,7 @@ export default function Runs({ routes, selectedId, miles }) {
                       if (!window.confirm("Delete this run?")) return;
                       setRuns(runs.filter(({ id }) => id !== run.id));
                       if (editing?.id === run.id) setEditing(null);
+                      if (shownRun?.id === run.id) onShow(null);
                     }}
                   >
                     Delete
