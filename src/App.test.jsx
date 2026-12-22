@@ -95,6 +95,33 @@ test("a new run starts with the route picked on the map", () => {
   expect(section("My runs").getByRole("heading", { name: "Half marathon" })).toBeTruthy();
 });
 
+test("a run from a watch is added once, and keeps its GPS line when changed", async () => {
+  const points = [0, 1, 2, 3].map(
+    (i) =>
+      `<trkpt lat="${49.28 + i / 100}" lon="-123.1"><time>2026-05-02T19:0${i}:00Z</time></trkpt>`
+  );
+  const file = new File(
+    [`<gpx><trk><name>Seawall</name><trkseg>${points.join("")}</trkseg></trk></gpx>`],
+    "run.gpx"
+  );
+  render(<App />);
+  const choose = () =>
+    fireEvent.change(screen.getByLabelText("Add runs from a file"), {
+      target: { files: [file] },
+    });
+  choose();
+  await screen.findByText("Added 1 run.");
+  expect(screen.getByText(/On the map: Seawall/)).toBeTruthy();
+  choose();
+  await screen.findByText(/already added/);
+  fireEvent.click(section("My runs").getByText("Edit"));
+  type(section("My runs").getByLabelText(/How did it go/), "Windy");
+  fireEvent.click(screen.getByText("Save changes"));
+  const [run] = JSON.parse(localStorage.getItem("sprint-runs"));
+  expect(run).toMatchObject({ name: "Seawall", note: "Windy" });
+  expect(run.points.length).toBeGreaterThan(1);
+});
+
 test("races count down and past ones are hidden", () => {
   localStorage.setItem(
     "sprint-races",

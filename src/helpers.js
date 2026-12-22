@@ -28,12 +28,13 @@ export const showPace = (minutes, km, miles) => {
   return `${Math.floor(seconds / 60)}:${rest} per ${miles ? "mile" : "km"}`;
 };
 
-// Today as YYYY-MM-DD in the visitor's own time zone
-export const today = () => {
-  const now = new Date();
-  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-  return now.toISOString().slice(0, 10);
+// The day as YYYY-MM-DD in the visitor's own time zone
+export const dayOf = (time) => {
+  const local = new Date(time);
+  local.setMinutes(local.getMinutes() - local.getTimezoneOffset());
+  return local.toISOString().slice(0, 10);
 };
+export const today = () => dayOf(new Date());
 
 export const daysUntil = (date) =>
   Math.round((Date.parse(date) - Date.parse(today())) / 86400000);

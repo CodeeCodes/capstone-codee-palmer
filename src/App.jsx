@@ -14,6 +14,9 @@ export default function App() {
   // The points of the route being drawn, or null when not drawing
   const [draft, setDraft] = useState(null);
 
+  // A run from a watch that is shown on the map instead of the selected route
+  const [shownRun, setShownRun] = useState(null);
+
   const routes = [...ROUTES, ...ownRoutes];
   const selected = routes.find((route) => route.id === selectedId) || ROUTES[1];
 
@@ -35,9 +38,16 @@ export default function App() {
           <RoutePanel
             routes={routes}
             selected={selected}
-            onSelect={setSelectedId}
+            onSelect={(id) => {
+              setSelectedId(id);
+              setShownRun(null);
+            }}
+            shownRun={shownRun}
             draft={draft}
-            onDraft={setDraft}
+            onDraft={(points) => {
+              setDraft(points);
+              setShownRun(null);
+            }}
             onSave={(route) => {
               setOwnRoutes([...ownRoutes, route]);
               setSelectedId(route.id);
@@ -49,13 +59,22 @@ export default function App() {
             miles={miles}
           />
           <RouteMap
-            points={draft || selected.points}
+            points={draft || shownRun?.points || selected.points}
             drawing={Boolean(draft)}
             onTap={(point) => setDraft((points) => points && [...points, point])}
           />
         </div>
         <div className="mine">
-          <Runs routes={routes} selectedId={selected.id} miles={miles} />
+          <Runs
+            routes={routes}
+            selectedId={selected.id}
+            shownRun={shownRun}
+            onShow={(run) => {
+              setDraft(null);
+              setShownRun(run);
+            }}
+            miles={miles}
+          />
           <Races />
         </div>
       </main>

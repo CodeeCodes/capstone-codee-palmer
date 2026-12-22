@@ -3,6 +3,9 @@
 Running routes around Vancouver: 5K, 10K and a half marathon, plus routes you
 draw yourself, a log of your runs and a countdown to your races.
 
+Runs from a watch can be added from a GPX file, a TCX file or an Apple Health
+export. The files are read in the browser and never uploaded.
+
 Sprint started as my BrainStation final project with a Node.js, Express and
 MongoDB server. It now runs entirely in the browser, and what you add is saved
 on your own device. The original version is in the Git history.
