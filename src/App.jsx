@@ -55,7 +55,7 @@ export default function App() {
           />
         </div>
         <div className="mine">
-          <Runs routes={routes} miles={miles} />
+          <Runs routes={routes} selectedId={selected.id} miles={miles} />
           <Races />
         </div>
       </main>
