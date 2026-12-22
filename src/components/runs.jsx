@@ -8,7 +8,7 @@ import {
   useStored,
 } from "../helpers";
 
-export default function Runs({ routes, miles }) {
+export default function Runs({ routes, selectedId, miles }) {
   const [runs, setRuns] = useStored("sprint-runs", []);
   // The run being changed, or null when adding a new one
   const [editing, setEditing] = useState(null);
@@ -50,7 +50,12 @@ export default function Runs({ routes, miles }) {
       <form onSubmit={save} key={editing?.id || "new"}>
         <label>
           Route
-          <select name="route" defaultValue={editing?.routeId}>
+          {/* A new run starts with the route that is picked on the map */}
+          <select
+            name="route"
+            key={editing ? editing.id : selectedId}
+            defaultValue={editing ? editing.routeId : selectedId}
+          >
             {routeGone && <option value={editing.routeId}>{editing.name}</option>}
             {routes.map((route) => (
               <option value={route.id} key={route.id}>

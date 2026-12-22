@@ -86,6 +86,15 @@ test("a drawn route is saved, and its runs survive deleting it", () => {
   expect(section("My runs").getByRole("heading", { name: "Beach loop" })).toBeTruthy();
 });
 
+test("a new run starts with the route picked on the map", () => {
+  render(<App />);
+  type(section("My runs").getByLabelText("Minutes"), "120");
+  fireEvent.click(screen.getByRole("button", { name: /Half marathon/ }));
+  expect(section("My runs").getByLabelText("Minutes").value).toBe("120");
+  fireEvent.click(screen.getByText("Add run"));
+  expect(section("My runs").getByRole("heading", { name: "Half marathon" })).toBeTruthy();
+});
+
 test("races count down and past ones are hidden", () => {
   localStorage.setItem(
     "sprint-races",
